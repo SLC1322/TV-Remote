@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Living room remote</title>
+<meta name="claude:search" content="A phone remote control for an LG webOS TV on the home Wi-Fi. Dark remote with power off, input, mute, arrow pad, volume, channel, playback and app shortcut buttons.">
+<meta name="theme-color" content="#16171b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TV Remote">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+
+<!-- =====================================================================
+     SAFE TO EDIT  (colors and text)
+     Change only the values after the colons / equals signs.
+     Everything below the line "DO NOT EDIT BELOW" runs the remote.
+     ===================================================================== -->
+<style>
+:root{
+  --page:    #0d0e11;  /* background behind the remote */
+  --body:    #16171b;  /* the remote's body */
+  --key:     #262830;  /* normal button color */
+  --key-hi:  #33363f;  /* normal button color while pressed */
+  --ink:     #f2f0ec;  /* text and icon color */
+  --dim:     #8d8f98;  /* small label color */
+  --accent:  #ff5a3c;  /* power button and the ring around OK */
+  --ok:      #3ccf7a;  /* "Connected" light */
+  --warn:    #ffb020;  /* "Connecting / waiting" light */
+  --bad:     #ff4d4d;  /* "Not connected" light */
+}
+</style>
+<script>
+var CONFIG = {
+  // The TV's IP address (from Settings > Network on the TV).
+  tvIp: "192.168.1.196",
+
+  // Name shown at the top of the remote.
+  title: "Living room TV",
+
+  // App shortcut buttons. "label" is the text on the button.
+  // "match" is part of the app's name as the TV shows it (not case sensitive).
+  // "id" is a backup app code, used only if no name matches.
+  apps: [
+    { label: "Netflix",    match: "netflix",   id: "netflix" },
+    { label: "YouTube",    match: "youtube",   id: "youtube.leanback.v4" },
+    { label: "Prime",      match: "prime video", id: "amazon" },
+    { label: "Hulu",       match: "hulu",      id: "hulu" },
+    { label: "Paramount+", match: "paramount", id: "" },
+    { label: "fubo",       match: "fubo",      id: "" }
+  ]
+};
+</script>
+<!-- ===================== DO NOT EDIT BELOW ============================ -->
+
+<style>
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--page);color:var(--ink);
+  font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow-x:clip}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+
+main{max-width:420px;margin:0 auto;min-height:100%;background:var(--body);
+  padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 18px);
+  display:flex;flex-direction:column;gap:18px}
+@media(min-width:440px){main{margin:16px auto;min-height:auto;border-radius:40px;box-shadow:0 20px 60px #0008}}
+
+header{display:flex;align-items:center;gap:10px}
+header h1{font-size:17px;font-weight:600;margin:0;flex:1}
+#stat{display:flex;align-items:center;gap:8px;background:var(--key);border-radius:99px;padding:8px 14px;font-size:14px;color:var(--dim);min-height:44px}
+#dot{width:10px;height:10px;border-radius:50%;background:var(--bad);flex:none}
+#dot.ok{background:var(--ok)}#dot.wait{background:var(--warn)}
+
+.key{background:var(--key);border-radius:16px;min-height:56px;display:flex;align-items:center;justify-content:center;
+  gap:6px;font-size:14px;font-weight:600;transition:background .08s,transform .08s}
+.key:active,.key.down{background:var(--key-hi);transform:scale(.96)}
+.key small{display:block;font-size:12px;font-weight:500;color:var(--dim)}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.lbl{font-size:12px;color:var(--dim);text-align:center;margin-top:4px}
+#power{color:var(--accent)}
+
+.pad{position:relative;width:min(100%,250px);aspect-ratio:1;margin:0 auto;border-radius:50%;background:var(--key);
+  display:grid;grid-template-columns:1fr 1.15fr 1fr;grid-template-rows:1fr 1.15fr 1fr}
+.pad button{background:transparent;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.pad button:active,.pad button.down{background:var(--key-hi)}
+.pad .u{grid-area:1/2}.pad .l{grid-area:2/1}.pad .r{grid-area:2/3}.pad .d{grid-area:3/2}
+.pad .ok{grid-area:2/2;background:var(--body);border:3px solid var(--accent);font-weight:700;font-size:18px;margin:4px}
+.pad svg{width:30px;height:30px}
+
+.rocker{display:grid;grid-template-rows:1fr auto 1fr;background:var(--key);border-radius:22px;overflow:hidden}
+.rocker button{background:transparent;min-height:60px;display:flex;align-items:center;justify-content:center}
+.rocker button:active,.rocker button.down{background:var(--key-hi)}
+.rocker span{text-align:center;font-size:12px;color:var(--dim);padding:2px 0}
+.mid{display:flex;flex-direction:column;gap:12px}
+
+.apps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.apps .key{min-height:48px;font-size:14px}
+
+/* Pop-up sheets (hidden until opened) */
+.sheet{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:5}
+.sheet.open{display:flex}
+.sheet>div{background:var(--body);width:100%;max-width:420px;border-radius:24px 24px 0 0;
+  padding:20px 18px calc(env(safe-area-inset-bottom) + 20px);max-height:80vh;overflow:auto;-webkit-user-select:text;user-select:text}
+.sheet h2{margin:0 0 6px;font-size:18px}
+.sheet p,.sheet li{color:#c9c8c4;font-size:15px}
+.sheet ol{padding-left:22px}
+.sheet a{color:var(--accent)}
+.list{display:grid;gap:8px;margin:12px 0}
+.list .key{justify-content:flex-start;padding:0 16px}
+.close{width:100%;margin-top:8px}
+input[type=text]{width:100%;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid #444;background:#0f1013;color:var(--ink);min-height:48px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+details{margin:14px 0;background:#0f1013;border-radius:12px;padding:10px 14px}
+summary{cursor:pointer;font-size:15px;min-height:28px}
+#log{white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.45;color:#c9c8c4;max-height:40vh;overflow:auto;margin:10px 0}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);max-width:90%;
+  background:#000;color:#fff;border:1px solid #333;padding:12px 18px;border-radius:14px;font-size:15px;z-index:9;display:none;text-align:center}
+#toast.show{display:block}
+@media(prefers-reduced-motion:reduce){.key{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="title">TV</h1>
+    <button id="stat" aria-label="Connection status. Tap for help."><span id="dot"></span><span id="stxt">Not connected</span></button>
+  </header>
+
+  <div class="row">
+    <div><button class="key" id="power" data-ssap="system/turnOff" aria-label="Power off" style="width:100%">
+      <svg viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></button><div class="lbl">Power off</div></div>
+    <div><button class="key" id="inputs" aria-label="Choose input" style="width:100%">
+      <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg></button><div class="lbl">Input</div></div>
+    <div><button class="key" data-btn="MUTE" aria-label="Mute" style="width:100%">
+      <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l4 6M21 9l-4 6"/></svg></button><div class="lbl">Mute</div></div>
+  </div>
+
+  <div class="pad" role="group" aria-label="Arrow pad">
+    <button class="u" data-btn="UP" data-rep aria-label="Up"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+    <button class="l" data-btn="LEFT" data-rep aria-label="Left"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <button class="ok" data-btn="ENTER" aria-label="OK">OK</button>
+    <button class="r" data-btn="RIGHT" data-rep aria-label="Right"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button class="d" data-btn="DOWN" data-rep aria-label="Down"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+  </div>
+
+  <div class="row">
+    <div class="rocker">
+      <button data-ssap="audio/volumeUp" data-rep aria-label="Volume up"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <span>VOL</span>
+      <button data-ssap="audio/volumeDown" data-rep aria-label="Volume down"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    </div>
+    <div class="mid">
+      <button class="key" data-btn="BACK" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/></svg>Back</button>
+      <button class="key" data-btn="HOME" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Home</button>
+      <button class="key" data-btn="MENU" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+    </div>
+    <div class="rocker">
+      <button data-ssap="tv/channelUp" aria-label="Channel up"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+      <span>CH</span>
+      <button data-ssap="tv/channelDown" aria-label="Channel down"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+    </div>
+  </div>
+
+  <div class="row">
+    <button class="key" data-ssap="media.controls/rewind" aria-label="Rewind"><svg viewBox="0 0 24 24"><path d="M11 6l-7 6 7 6zM20 6l-7 6 7 6z"/></svg></button>
+    <button class="key" id="pp" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path d="M5 5l8 7-8 7z"/><path d="M16 5v14M20 5v14"/></svg></button>
+    <button class="key" data-ssap="media.controls/fastForward" aria-label="Fast forward"><svg viewBox="0 0 24 24"><path d="M13 6l7 6-7 6zM4 6l7 6-7 6z"/></svg></button>
+  </div>
+
+  <div class="apps" id="apps"></div>
+  <div class="row">
+    <button class="key" id="allapps">All apps</button>
+    <button class="key" id="type">Type text</button>
+    <button class="key" id="help">Help</button>
+  </div>
+</main>
+
+<!-- Hidden pop-up: inputs -->
+<div class="sheet" id="s-inputs"><div>
+  <h2>Choose input</h2>
+  <div class="list" id="inlist"><p>Loading…</p></div>
+  <button class="key close" data-close>Close</button>
+</div></div>
+
+<!-- Hidden pop-up: all apps -->
+<div class="sheet" id="s-apps"><div>
+  <h2>All apps</h2>
+  <div class="list" id="applist"><p>Loading…</p></div>
+  <button class="key close" data-close>Close</button>
+</div></div>
+
+<!-- Hidden pop-up: type text -->
+<div class="sheet" id="s-type"><div>
+  <h2>Type on the TV</h2>
+  <p>First open a search box on the TV, then type here.</p>
+  <input type="text" id="txt" autocomplete="off" autocapitalize="off" placeholder="Text to send">
+  <div class="two">
+    <button class="key" id="sendtxt">Send text</button>
+    <button class="key" id="sendenter">Press Enter</button>
+  </div>
+  <button class="key close" data-close>Close</button>
+</div></div>
+
+<!-- Hidden pop-up: help and setup -->
+<div class="sheet" id="s-help"><div>
+  <h2>Setup and help</h2>
+  <p><b>Status:</b> <span id="hstat">–</span></p>
+  <p>Do these steps once on each phone. The phone must be on the home Wi-Fi.</p>
+  <ol>
+    <li>Turn the TV on.</li>
+    <li>Tap this link: <a id="certlink" href="#" target="_blank" rel="noopener">open the TV's security page</a>.
+      The phone shows a warning that the connection is not private. This is normal: the TV makes its own certificate.
+      Tap <b>Show details</b> then <b>visit this website</b> (iPhone), or <b>Advanced</b> then <b>Proceed</b> (Android).
+      A blank or error page is fine.</li>
+    <li>Come back to this page and tap <b>Connect</b>.</li>
+    <li>Look at the TV. Press <b>Accept</b> on the pop-up with the TV's own remote.</li>
+  </ol>
+  <p>If your browser asks to "access devices on your local network", tap <b>Allow</b>.</p>
+  <p><b>Power on</b> does not work from a web page. A web page cannot send the "wake up" signal the TV needs. Use the TV's own remote to turn it on.</p>
+  <details id="logbox">
+    <summary>Connection log (for fixing problems)</summary>
+    <pre id="log"></pre>
+    <button class="key" id="copylog" style="width:100%">Copy log</button>
+  </details>
+  <label for="ip" style="font-size:14px;color:var(--dim)">TV IP address</label>
+  <input type="text" id="ip" inputmode="decimal" autocomplete="off">
+  <div class="two">
+    <button class="key" id="connect">Connect</button>
+    <button class="key" id="forget">Forget pairing</button>
+  </div>
+  <button class="key close" data-close>Close</button>
+</div></div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch(e){} },
+  del(k){ try { localStorage.removeItem(k); } catch(e){} }
+};
+
+// ---------- manifest the TV checks during pairing ----------
+const SIGNED = {
+  forcePairing:false, pairingType:"PROMPT",
+  manifest:{
+    manifestVersion:1, appVersion:"1.1",
+    signed:{
+      created:"20140509", appId:"com.lge.test", vendorId:"com.lge",
+      localizedAppNames:{"":"LG Remote App","ko-KR":"리모컨 앱","zxx-XX":"ЛГ Rэмotэ AПП"},
+      localizedVendorNames:{"":"LG Electronics"},
+      permissions:["TEST_SECURE","CONTROL_INPUT_TEXT","CONTROL_MOUSE_AND_KEYBOARD","READ_INSTALLED_APPS","READ_LGE_SDX","READ_NOTIFICATIONS","SEARCH","WRITE_SETTINGS","WRITE_NOTIFICATION_ALERT","CONTROL_POWER","READ_CURRENT_CHANNEL","READ_RUNNING_APPS","READ_UPDATE_INFO","UPDATE_FROM_REMOTE_APP","READ_LGE_TV_INPUT_EVENTS","READ_TV_CURRENT_TIME"],
+      serial:"2f930e2d2cfe083771f68e4fe7bb07"
+    },
+    permissions:["LAUNCH","LAUNCH_WEBAPP","APP_TO_APP","CLOSE","TEST_OPEN","TEST_PROTECTED","CONTROL_AUDIO","CONTROL_DISPLAY","CONTROL_INPUT_JOYSTICK","CONTROL_INPUT_MEDIA_RECORDING","CONTROL_INPUT_MEDIA_PLAYBACK","CONTROL_INPUT_TV","CONTROL_POWER","CONTROL_TV_SCREEN","READ_APP_STATUS","READ_CURRENT_CHANNEL","READ_INPUT_DEVICE_LIST","READ_NETWORK_STATE","READ_RUNNING_APPS","READ_TV_CHANNEL_LIST","WRITE_NOTIFICATION_TOAST","READ_POWER_STATE","READ_COUNTRY_INFO","CONTROL_INPUT_TEXT","CONTROL_MOUSE_AND_KEYBOARD","READ_INSTALLED_APPS","READ_SETTINGS"],
+    signatures:[{signatureVersion:1,signature:"eyJhbGdvcml0aG0iOiJSU0EtU0hBMjU2Iiwia2V5SWQiOiJ0ZXN0LXNpZ25pbmctY2VydCIsInNpZ25hdHVyZVZlcnNpb24iOjF9.hrVRgjCwXVvE2OOSpDZ58hR+59aFNwYDyjQgKk3auukd7pcegmE2CzPCa0bJ0ZsRAcKkCTJrWo5iDzNhMBWRyaMOv5zWSrthlf7G128qvIlpMT0YNY+n/FaOHE73uLrS/g7swl3/qH/BGFG2Hu4RlL48eb3lLKqTt2xKHdCs6Cd4RMfJPYnzgvI4BNrFUKsjkcu+WD4OO2A27Pq1n50cMchmcaXadJhGrOqH5YmHdOCj5NSHzJYrsW0HPlpuAx/ECMeIZYDh6RMqaFM2DXzdKX9NmmyqzJ3o/0lkk/N97gfVRLW5hA29yeAwaCViZNCP8iC9aO0q9fQojoa7NQnAtw=="}]
+  }
+};
+function unsignedPayload(){
+  const p = JSON.parse(JSON.stringify(SIGNED));
+  const m = p.manifest;
+  m.permissions = Array.from(new Set(m.permissions.concat(m.signed.permissions))).sort();
+  delete m.signed; delete m.signatures;
+  return p;
+}
+
+// ---------- state ----------
+const S = { ws:null, input:null, ready:false, busy:false, seq:0, pending:{}, apps:[], retry:0, timer:null, wantSigned: store.get("lgSigned") !== "0" };
+const ip = () => (store.get("lgIp") || CONFIG.tvIp || "").trim();
+const keyName = () => "lgKey_" + ip();
+
+const LOG = [];
+function L(msg){
+  const d = new Date(), p = n => String(n).padStart(2,"0");
+  LOG.push(p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds()) + "  " + msg);
+  if (LOG.length > 200) LOG.shift();
+  const el = document.getElementById("log"); if (el) el.textContent = LOG.join("\n");
+}
+function setStatus(kind, text){
+  $("#dot").className = kind; $("#stxt").textContent = text; $("#hstat").textContent = text;
+}
+let toastT;
+function toast(msg, ms){
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), ms || 2500);
+}
+function buzz(){ try { navigator.vibrate && navigator.vibrate(12); } catch(e){} }
+
+// ---------- connection ----------
+function openSocket(url, ms){
+  return new Promise((res, rej) => {
+    let done = false, ws;
+    const t0 = Date.now();
+    L("Opening " + url);
+    try { ws = new WebSocket(url); } catch(e){ L("Browser refused to open it: " + e.name + " " + e.message); return rej(e); }
+    const t = setTimeout(() => { if(!done){ done = true; try{ws.close();}catch(e){} L("No answer after " + ms/1000 + " s"); rej(new Error("timeout")); } }, ms);
+    ws.onopen = () => { if(!done){ done = true; clearTimeout(t); L("Socket open (" + (Date.now()-t0) + " ms)"); res(ws); } };
+    ws.onerror = () => { if(!done){ done = true; clearTimeout(t); L("Socket error after " + (Date.now()-t0) + " ms (browser gives no detail)"); rej(new Error("socket error")); } };
+    ws.addEventListener("close", ev => L("Socket closed: code " + ev.code + (ev.reason ? " " + ev.reason : "")));
+  });
+}
+
+// One message in, one message out, for the setup steps.
+function nextMsg(ws, ms){
+  return new Promise((res, rej) => {
+    const t = setTimeout(() => { ws.removeEventListener("message", h); rej(new Error("timeout")); }, ms);
+    function h(ev){ clearTimeout(t); ws.removeEventListener("message", h); try { res(JSON.parse(ev.data)); } catch(e){ rej(e); } }
+    ws.addEventListener("message", h);
+  });
+}
+
+async function connect(){
+  if (S.busy) return;
+  if (!ip()) { setStatus("", "No TV address"); openSheet("s-help"); return; }
+  S.busy = true; S.ready = false; clearTimeout(S.timer);
+  closeAll();
+  setStatus("wait", "Connecting…");
+  let ws;
+  try {
+    ws = await openSocket("wss://" + ip() + ":3001", 6000);
+  } catch(e){
+    S.busy = false;
+    setStatus("", "Can't reach TV");
+    toast("Can't reach the TV. Is it on? If this is a new phone, tap Help.", 4000);
+    scheduleRetry();
+    return;
+  }
+  S.ws = ws;
+  try {
+    // 1. hello and system info (newer webOS wants these before pairing)
+    ws.send(JSON.stringify({ id:"hello", type:"hello", payload:{} }));
+    try { const h = await nextMsg(ws, 3000); L("Hello reply: " + h.type); } catch(e){ L("Hello: no reply"); }
+    ws.send(JSON.stringify({ id:"get_sys_info", type:"request", uri:"ssap://system/getSystemInfo", payload:{} }));
+    try { const h = await nextMsg(ws, 3000); L("System info reply: " + h.type + (h.payload && h.payload.modelName ? " " + h.payload.modelName : "")); } catch(e){ L("System info: no reply"); }
+
+    // 2. register (pair)
+    let r = await register(ws, S.wantSigned);
+    if (r.type === "error") { L("Pairing (" + (S.wantSigned ? "signed" : "unsigned") + ") refused: " + r.error + ". Trying the other way."); S.wantSigned = !S.wantSigned; r = await register(ws, S.wantSigned); }
+    if (r.type === "response" && r.payload && r.payload.pairingType === "PROMPT") {
+      L("TV asked for Accept on screen");
+      setStatus("wait", "Accept on the TV");
+      toast("Look at the TV and press Accept with the TV remote.", 8000);
+      r = await nextMsg(ws, 60000);
+    }
+    if (r.type !== "registered") throw new Error((r && r.error) || "Pairing was refused");
+    $("#toast").classList.remove("show");
+    L("Paired (" + (S.wantSigned ? "signed" : "unsigned") + ")");
+    store.set("lgSigned", S.wantSigned ? "1" : "0");
+    if (r.payload && r.payload["client-key"]) store.set(keyName(), r.payload["client-key"]);
+  } catch(e){
+    L("Pairing failed: " + (e.message || e));
+    S.busy = false;
+    try { ws.close(); } catch(x){}
+    S.ws = null;
+    setStatus("", "Pairing failed");
+    toast("Pairing failed: " + (e.message || e) + ". Tap Help, then Connect.", 5000);
+    return;
+  }
+
+  // 3. normal running
+  ws.onmessage = ev => {
+    let m; try { m = JSON.parse(ev.data); } catch(e){ return; }
+    const p = S.pending[m.id];
+    if (p) { delete S.pending[m.id]; p(m); }
+  };
+  ws.onclose = () => { if (S.ws === ws) { S.ws = null; S.ready = false; closeInput(); setStatus("", "Not connected"); scheduleRetry(); } };
+  S.ready = true; S.busy = false; S.retry = 0;
+  setStatus("ok", "Connected");
+  openInput();
+  loadApps();
+}
+
+function register(ws, signed){
+  const payload = signed ? JSON.parse(JSON.stringify(SIGNED)) : unsignedPayload();
+  const k = store.get(keyName()); if (k) payload["client-key"] = k;
+  L("Sending pairing request (" + (signed ? "signed" : "unsigned") + ", " + (k ? "saved key" : "no saved key") + ")");
+  ws.send(JSON.stringify({ type:"register", id:"register_0", payload }));
+  return nextMsg(ws, 8000);
+}
+
+function scheduleRetry(){
+  clearTimeout(S.timer);
+  if (document.hidden || S.retry > 4) return;
+  const wait = [2000,4000,8000,15000,30000][S.retry++];
+  S.timer = setTimeout(connect, wait);
+}
+
+function closeAll(){
+  closeInput();
+  if (S.ws) { const w = S.ws; S.ws = null; try { w.close(); } catch(e){} }
+}
+
+function req(uri, payload){
+  return new Promise(res => {
+    if (!S.ready || !S.ws || S.ws.readyState !== 1) { notConnected(); return res(null); }
+    const id = "r" + (++S.seq);
+    const t = setTimeout(() => { delete S.pending[id]; res(null); }, 6000);
+    S.pending[id] = m => { clearTimeout(t); if (m.type === "error") L(uri + " -> error: " + m.error); res(m); };
+    S.ws.send(JSON.stringify({ id, type:"request", uri:"ssap://" + uri, payload: payload || {} }));
+  });
+}
+
+function notConnected(){
+  toast(S.busy ? "Still connecting…" : "Not connected. Reconnecting…");
+  if (!S.busy) { S.retry = 0; connect(); }
+}
+
+// ---------- button socket (arrows, OK, back, home) ----------
+async function openInput(){
+  const m = await req("com.webos.service.networkinput/getPointerInputSocket");
+  let path = m && m.payload && m.payload.socketPath;
+  if (!path) { L("TV gave no button socket"); return; }
+  if (path.indexOf("ws://") === 0) path = "wss://" + path.slice(5).replace(":3000", ":3001");
+  try {
+    const w = await openSocket(path, 6000);
+    S.input = w;
+    w.onclose = () => { if (S.input === w) S.input = null; };
+  } catch(e){ S.input = null; }
+}
+function closeInput(){ if (S.input) { const w = S.input; S.input = null; try { w.close(); } catch(e){} } }
+
+async function button(name){
+  if (!S.ready) return notConnected();
+  if (!S.input || S.input.readyState !== 1) await openInput();
+  if (S.input && S.input.readyState === 1) S.input.send("type:button\nname:" + name + "\n\n");
+  else toast("Button link to the TV is down. Try again.");
+}
+
+// ---------- apps and inputs ----------
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+async function loadApps(){
+  const m = await req("com.webos.applicationManager/listLaunchPoints");
+  S.apps = (m && m.payload && m.payload.launchPoints) || [];
+}
+function findApp(a){
+  const want = (a.match || a.label || "").toLowerCase();
+  const hit = S.apps.find(p => (p.title || "").toLowerCase().indexOf(want) >= 0);
+  return hit ? hit.id : a.id;
+}
+async function launch(id, name){
+  if (!id) { toast((name || "That app") + " is not on the TV."); return; }
+  const m = await req("system.launcher/launch", { id });
+  if (m && m.type === "error") toast("Could not open " + (name || id) + ".");
+}
+
+$("#apps").innerHTML = CONFIG.apps.map((a,i) => '<button class="key" data-app="' + i + '">' + esc(a.label) + '</button>').join("");
+$("#apps").addEventListener("click", e => {
+  const b = e.target.closest("[data-app]"); if (!b) return;
+  buzz();
+  if (!S.ready) return notConnected();
+  const a = CONFIG.apps[+b.dataset.app];
+  launch(findApp(a), a.label);
+});
+
+$("#allapps").addEventListener("click", async () => {
+  if (!S.ready) return notConnected();
+  openSheet("s-apps");
+  if (!S.apps.length) await loadApps();
+  const list = S.apps.slice().sort((a,b) => (a.title||"").localeCompare(b.title||""));
+  $("#applist").innerHTML = list.length ? list.map(p => '<button class="key" data-id="' + esc(p.id) + '">' + esc(p.title || p.id) + '</button>').join("") : "<p>No apps found.</p>";
+});
+$("#applist").addEventListener("click", e => {
+  const b = e.target.closest("[data-id]"); if (!b) return;
+  launch(b.dataset.id, b.textContent); closeSheets();
+});
+
+$("#inputs").addEventListener("click", async () => {
+  buzz();
+  if (!S.ready) return notConnected();
+  openSheet("s-inputs");
+  $("#inlist").innerHTML = "<p>Loading…</p>";
+  const m = await req("tv/getExternalInputList");
+  const dev = (m && m.payload && m.payload.devices) || [];
+  $("#inlist").innerHTML = dev.length
+    ? dev.map(d => '<button class="key" data-in="' + esc(d.id) + '">' + esc(d.label || d.id) + (d.connected ? "" : " <small>(nothing plugged in)</small>") + '</button>').join("")
+    : "<p>The TV did not send its input list.</p>";
+});
+$("#inlist").addEventListener("click", async e => {
+  const b = e.target.closest("[data-in]"); if (!b) return;
+  closeSheets();
+  const m = await req("tv/switchInput", { inputId: b.dataset.in });
+  if (m && m.type === "error") toast("Could not switch input.");
+});
+
+// ---------- play / pause toggle ----------
+let playing = true;
+$("#pp").addEventListener("click", () => {
+  buzz();
+  req(playing ? "media.controls/pause" : "media.controls/play");
+  playing = !playing;
+});
+
+// ---------- plain buttons, with hold-to-repeat where marked ----------
+function fire(el){
+  buzz();
+  if (el.dataset.btn) button(el.dataset.btn);
+  else if (el.dataset.ssap) {
+    if (el.id === "power") { req(el.dataset.ssap); setStatus("", "TV turning off"); return; }
+    req(el.dataset.ssap);
+  }
+}
+let holdT, holdI;
+function stopHold(){ clearTimeout(holdT); clearInterval(holdI); document.querySelectorAll(".down").forEach(x => x.classList.remove("down")); }
+document.querySelectorAll("[data-btn],[data-ssap]").forEach(el => {
+  if (el.hasAttribute("data-rep")) {
+    el.addEventListener("pointerdown", e => {
+      e.preventDefault(); stopHold(); el.classList.add("down"); fire(el);
+      holdT = setTimeout(() => { holdI = setInterval(() => fire(el), 160); }, 450);
+    });
+    ["pointerup","pointerleave","pointercancel"].forEach(t => el.addEventListener(t, stopHold));
+    el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fire(el); } });
+    el.addEventListener("contextmenu", e => e.preventDefault());
+  } else {
+    el.addEventListener("click", () => fire(el));
+  }
+});
+window.addEventListener("blur", stopHold);
+
+// ---------- text typing ----------
+$("#type").addEventListener("click", () => { if (!S.ready) return notConnected(); openSheet("s-type"); $("#txt").focus(); });
+$("#sendtxt").addEventListener("click", () => { const v = $("#txt").value; if (v) { req("com.webos.service.ime/insertText", { text:v, replace:0 }); $("#txt").value = ""; } });
+$("#sendenter").addEventListener("click", () => req("com.webos.service.ime/sendEnterKey"));
+
+// ---------- sheets ----------
+function openSheet(id){ closeSheets(); $("#" + id).classList.add("open"); }
+function closeSheets(){ document.querySelectorAll(".sheet.open").forEach(s => s.classList.remove("open")); }
+document.querySelectorAll(".sheet").forEach(s => s.addEventListener("click", e => { if (e.target === s || e.target.hasAttribute("data-close")) closeSheets(); }));
+$("#help").addEventListener("click", () => openSheet("s-help"));
+$("#stat").addEventListener("click", () => openSheet("s-help"));
+
+function refreshIp(){ $("#ip").value = ip(); $("#certlink").href = "https://" + ip() + ":3001/"; $("#certlink").textContent = "https://" + ip() + ":3001"; }
+$("#ip").addEventListener("change", () => { store.set("lgIp", $("#ip").value.trim()); refreshIp(); });
+$("#connect").addEventListener("click", () => { store.set("lgIp", $("#ip").value.trim()); refreshIp(); S.retry = 0; closeSheets(); connect(); });
+$("#forget").addEventListener("click", () => { store.del(keyName()); store.del("lgSigned"); closeAll(); S.ready = false; setStatus("", "Pairing forgotten"); toast("Pairing removed from this phone."); });
+
+$("#copylog").addEventListener("click", () => {
+  const txt = LOG.join("\n");
+  try { navigator.clipboard.writeText(txt).then(() => toast("Log copied"), () => toast("Copy blocked. Select the text and copy it.")); }
+  catch(e){ toast("Copy blocked. Select the text and copy it."); }
+});
+// ---------- start ----------
+L("Page opened from: " + (location.protocol === "file:" ? "a file on this device" : location.protocol + "//" + location.host));
+L("Browser: " + navigator.userAgent);
+L("Secure page: " + (window.isSecureContext ? "yes" : "no"));
+try {
+  navigator.permissions.query({ name: "local-network-access" })
+    .then(r => L("Local network permission: " + r.state), () => L("Local network permission: not reported by this browser"));
+} catch(e){ L("Local network permission: not reported by this browser"); }
+$("#title").textContent = CONFIG.title;
+document.title = CONFIG.title + " remote";
+refreshIp();
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && !S.ready && !S.busy) { S.retry = 0; connect(); }
+});
+connect();
+}
+</script>
+</body>
+</html>
