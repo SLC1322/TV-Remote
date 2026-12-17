@@ -51,7 +51,21 @@ var CONFIG = {
     { label: "Hulu",       match: "hulu",      id: "hulu" },
     { label: "Paramount+", match: "paramount", id: "" },
     { label: "fubo",       match: "fubo",      id: "" }
-  ]
+  ],
+
+  // Prank pop-up ads.
+  ads: {
+    on: true,          // false = no ads at all
+    firstAt: 2,        // the first ad shows on this button tap
+    // Taps between the later ads. They shrink, so ads get more frequent.
+    // The last number repeats forever (1 = an ad after every tap).
+    gaps: [20, 15, 12, 10, 8, 6, 5, 4, 3, 2, 1],
+    skipSeconds: 3,    // seconds before the X can be tapped (0 = no wait)
+    dodgeOnce: true,   // the first X tap after the page opens makes the ad jump away
+    waitText: "Skip ad in",        // shown under the ad during the wait
+    readyText: "Tap ✕ to close",   // shown when the X works
+    dodgeText: "Nice try."         // shown when the ad jumps away
+  }
 };
 </script>
 <!-- ===================== DO NOT EDIT BELOW ============================ -->
@@ -119,6 +133,16 @@ input[type=text]{width:100%;font-size:16px;padding:12px 14px;border-radius:12px;
 details{margin:14px 0;background:#0f1013;border-radius:12px;padding:10px 14px}
 summary{cursor:pointer;font-size:15px;min-height:28px}
 #log{white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.45;color:#c9c8c4;max-height:40vh;overflow:auto;margin:10px 0}
+#ad{position:fixed;inset:0;z-index:20;background:#000b;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;touch-action:none}
+#ad.open{display:flex}
+#adwin{position:relative;display:inline-block;line-height:0;transition:transform .25s}
+#adwin img{display:block;max-width:min(92vw,520px);max-height:76vh;width:auto;height:auto;border-radius:6px;box-shadow:0 18px 50px #000c}
+#adx{position:absolute;transform:translate(-50%,-50%);min-width:44px;min-height:44px;background:transparent;border-radius:6px;padding:0}
+#adx.wait{cursor:not-allowed}
+#adcap{color:#fff;font-size:15px;font-weight:600;background:#000;border:1px solid #333;border-radius:99px;padding:8px 16px;min-height:20px}
+#adwin.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@media(prefers-reduced-motion:reduce){#adwin{transition:none}#adwin.shake{animation:none}}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);max-width:90%;
   background:#000;color:#fff;border:1px solid #333;padding:12px 18px;border-radius:14px;font-size:15px;z-index:9;display:none;text-align:center}
 #toast.show{display:block}
@@ -237,6 +261,12 @@ summary{cursor:pointer;font-size:15px;min-height:28px}
   <p><a href="probe.html">Run the TV connection test</a></p>
   <button class="key close" data-close>Close</button>
 </div></div>
+
+<!-- Hidden pop-up ad -->
+<div id="ad" role="dialog" aria-modal="true" aria-label="Advertisement">
+  <div id="adwin"><img id="adimg" alt=""><button id="adx" aria-label="Close ad"></button></div>
+  <div id="adcap" aria-live="polite"></div>
+</div>
 
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -596,6 +626,7 @@ document.querySelectorAll("[data-btn],[data-ssap]").forEach(el => {
       e.preventDefault(); stopHold(); el.classList.add("down"); fire(el);
       holdT = setTimeout(() => { holdI = setInterval(() => fire(el), 160); }, 450);
     });
+    el.addEventListener("pointerup", () => { if (el.classList.contains("down")) { stopHold(); adTap(); } });
     ["pointerup","pointerleave","pointercancel"].forEach(t => el.addEventListener(t, stopHold));
     el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fire(el); } });
     el.addEventListener("contextmenu", e => e.preventDefault());
@@ -627,8 +658,102 @@ $("#copylog").addEventListener("click", () => {
   try { navigator.clipboard.writeText(txt).then(() => toast("Log copied"), () => toast("Copy blocked. Select the text and copy it.")); }
   catch(e){ toast("Copy blocked. Select the text and copy it."); }
 });
+// ---------- prank pop-up ads ----------
+// x and y are the center of the X drawn in each picture, in % of the picture's width and height.
+const AD_IMAGES = [
+  { src:"ads/1.webp", alt:"Pop-up ad: aren't you craving husband", x:93.3, y:13.7, w:7.6, h:6.9 },
+  { src:"ads/2.webp", alt:"Pop-up ad: I'm so happy to give my husband a massage", x:94.1, y:7.1, w:6.1, h:3.8 },
+  { src:"ads/3.webp", alt:"Pop-up ad: I always give my husband an Old Fashioned", x:94.1, y:7.1, w:6.1, h:3.8 }
+];
+AD_IMAGES.forEach(a => { const i = new Image(); i.src = a.src; });   // load them early so ads show at once
+const AD = {
+  taps:  +(store.get("adTaps") || 0),
+  next:  +(store.get("adNext") || CONFIG.ads.firstAt || 2),
+  shown: +(store.get("adShown") || 0),
+  open:false, ready:false, dodged:false, timer:null
+};
+function adSave(){ store.set("adTaps", AD.taps); store.set("adNext", AD.next); store.set("adShown", AD.shown); }
+function adsActive(){ return CONFIG.ads && CONFIG.ads.on && store.get("adsOff") !== "1"; }
+function adTap(){
+  if (!adsActive() || AD.open) return;
+  AD.taps++;
+  if (AD.taps >= AD.next) {
+    const g = CONFIG.ads.gaps || [5];
+    AD.next = AD.taps + Math.max(1, g[Math.min(AD.shown, g.length - 1)] || 1);
+    const pic = AD_IMAGES[AD.shown % AD_IMAGES.length];
+    AD.shown++;
+    adSave();
+    setTimeout(() => showAd(pic), 250);   // let the button press finish first
+  } else adSave();
+}
+function showAd(pic){
+  if (AD.open) return;
+  stopHold();
+  AD.open = true; AD.ready = false;
+  const x = $("#adx");
+  x.style.left = pic.x + "%"; x.style.top = pic.y + "%";
+  x.style.width = pic.w + "%"; x.style.height = pic.h + "%";
+  $("#adimg").src = pic.src; $("#adimg").alt = pic.alt;
+  $("#adwin").style.transform = "";
+  $("#ad").classList.add("open");
+  let left = Math.max(0, Math.round(CONFIG.ads.skipSeconds || 0));
+  const tick = () => {
+    if (left <= 0) { AD.ready = true; x.classList.remove("wait"); $("#adcap").textContent = CONFIG.ads.readyText; return; }
+    x.classList.add("wait");
+    $("#adcap").textContent = CONFIG.ads.waitText + " " + left + "…";
+    left--; AD.timer = setTimeout(tick, 1000);
+  };
+  clearTimeout(AD.timer); tick();
+}
+function closeAd(){
+  clearTimeout(AD.timer);
+  AD.open = false;
+  $("#ad").classList.remove("open");
+  $("#adwin").style.transform = "";
+}
+$("#adx").addEventListener("click", e => {
+  e.stopPropagation();
+  const w = $("#adwin");
+  if (!AD.ready) { w.classList.remove("shake"); void w.offsetWidth; w.classList.add("shake"); return; }
+  if (CONFIG.ads.dodgeOnce && !AD.dodged) {
+    AD.dodged = true;
+    // Always jump left: the X is at the top right, so a jump right could push it off the screen.
+    w.style.transform = "translate(-24%, " + (Math.random() < .5 ? -5 : 5) + "%) rotate(-4deg)";
+    $("#adcap").textContent = CONFIG.ads.dodgeText;
+    return;
+  }
+  buzz(); closeAd();
+});
+// Count taps on remote buttons (not Power, Help, the status pill or the hold-to-repeat buttons, which count on release).
+$("main").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b || b.id === "power" || b.id === "help" || b.id === "stat" || b.hasAttribute("data-rep")) return;
+  adTap();
+});
+// Secret switch: hold the title for 3 seconds to turn ads off (or back on) on this phone only.
+{
+  let pressT;
+  const t = $("#title");
+  t.addEventListener("pointerdown", () => {
+    clearTimeout(pressT);
+    pressT = setTimeout(() => {
+      buzz();
+      if (store.get("adsOff") === "1") {
+        store.del("adsOff");
+        AD.taps = 0; AD.shown = 0; AD.next = CONFIG.ads.firstAt || 2; adSave();
+        toast("Ads back on. The slow burn starts over.");
+      } else {
+        store.set("adsOff", "1"); closeAd();
+        toast("Ads off on this phone.");
+      }
+    }, 3000);
+  });
+  ["pointerup","pointerleave","pointercancel"].forEach(ev => t.addEventListener(ev, () => clearTimeout(pressT)));
+  t.addEventListener("contextmenu", e => e.preventDefault());
+}
+
 // ---------- start ----------
-L("Remote version: 3 (no-origin frame)");
+L("Remote version: 3p (pop-ups)");
 L("Page opened from: " + (location.protocol === "file:" ? "a file on this device" : location.protocol + "//" + location.host));
 L("Browser: " + navigator.userAgent);
 L("Secure page: " + (window.isSecureContext ? "yes" : "no"));
