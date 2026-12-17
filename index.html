@@ -628,6 +628,7 @@ $("#copylog").addEventListener("click", () => {
   catch(e){ toast("Copy blocked. Select the text and copy it."); }
 });
 // ---------- start ----------
+L("Remote version: 3 (no-origin frame)");
 L("Page opened from: " + (location.protocol === "file:" ? "a file on this device" : location.protocol + "//" + location.host));
 L("Browser: " + navigator.userAgent);
 L("Secure page: " + (window.isSecureContext ? "yes" : "no"));
