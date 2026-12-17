@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TV connection test</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;background:#16171b;color:#f2f0ec;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:520px;margin:0 auto;padding:20px 18px 40px}
+h1{font-size:24px;margin:0 0 8px}
+p{color:#c9c8c4}
+button{font:inherit;font-weight:600;color:#f2f0ec;background:#262830;border:0;border-radius:14px;min-height:52px;width:100%;margin:8px 0;cursor:pointer}
+button:focus-visible{outline:3px solid #ff5a3c;outline-offset:2px}
+#go{background:#ff5a3c;color:#16171b}
+pre{white-space:pre-wrap;word-break:break-word;background:#0f1013;border-radius:12px;padding:12px;font-size:13px;min-height:80px}
+input{width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px solid #444;background:#0f1013;color:#f2f0ec}
+#verdict{font-weight:700;font-size:17px}
+</style>
+</head>
+<body>
+<main>
+  <h1>TV connection test</h1>
+  <p>This tries two ways to talk to the TV and reports which one the TV accepts. Turn the TV on first. Nothing on the TV changes.</p>
+  <label for="ip">TV IP address</label>
+  <input id="ip" value="192.168.1.196" inputmode="decimal">
+  <button id="go">Run test (about 15 seconds)</button>
+  <p id="verdict"></p>
+  <pre id="out"></pre>
+  <button id="copy">Copy results</button>
+</main>
+<script>
+{
+const out = document.getElementById("out");
+const lines = [];
+function log(s){ lines.push(s); out.textContent = lines.join("\n"); }
+
+// The same test code runs in two places: this page, and a sandboxed frame whose origin is "null".
+const PROBE = function(url, report){
+  const t0 = Date.now(), r = { opened:false, reply:"", close:"" };
+  let ws, done = false;
+  function finish(){ if (done) return; done = true; try { ws.close(); } catch(e){} report(r); }
+  try { ws = new WebSocket(url); } catch(e){ r.close = "browser refused: " + e.message; return finish(); }
+  ws.onopen = () => { r.opened = true; r.openMs = Date.now() - t0; ws.send(JSON.stringify({ id:"hello", type:"hello", payload:{} })); };
+  ws.onmessage = ev => { try { r.reply = JSON.parse(ev.data).type; } catch(e){ r.reply = "unreadable"; } finish(); };
+  ws.onclose = ev => { r.close = "code " + ev.code + (ev.reason ? " " + ev.reason : ""); finish(); };
+  setTimeout(() => { if (!r.close) r.close = "no answer in 6 s"; finish(); }, 6000);
+};
+
+function direct(url){ return new Promise(res => PROBE(url, res)); }
+
+function framed(url){
+  return new Promise(res => {
+    const f = document.createElement("iframe");
+    f.setAttribute("sandbox", "allow-scripts");
+    f.setAttribute("allow", "local-network-access");
+    f.style.display = "none";
+    const timer = setTimeout(() => { cleanup(); res({ opened:false, reply:"", close:"frame gave no result" }); }, 9000);
+    function onMsg(ev){ if (ev.source !== f.contentWindow) return; cleanup(); res(ev.data); }
+    function cleanup(){ clearTimeout(timer); window.removeEventListener("message", onMsg); f.remove(); }
+    window.addEventListener("message", onMsg);
+    f.srcdoc = "<script>(" + PROBE.toString() + ")(" + JSON.stringify(url) + ", r => parent.postMessage(r, '*'));<\/script>";
+    document.body.appendChild(f);
+  });
+}
+
+function show(name, r){
+  log(name + ": " + (r.opened ? "opened (" + r.openMs + " ms)" : "did not open") +
+      (r.reply ? ", TV replied '" + r.reply + "'" : ", no reply") +
+      (r.close ? ", " + r.close : ""));
+}
+
+document.getElementById("go").addEventListener("click", async () => {
+  lines.length = 0;
+  document.getElementById("verdict").textContent = "Testing…";
+  const url = "wss://" + document.getElementById("ip").value.trim() + ":3001";
+  log("Page: " + location.origin + "  |  " + navigator.userAgent);
+  const a = await direct(url);  show("A. Normal page", a);
+  const b = await framed(url);  show("B. No-origin frame", b);
+  const ok = r => r.opened && r.reply && r.reply !== "unreadable";
+  document.getElementById("verdict").textContent =
+    ok(b) ? "Method B works. The remote can be fixed." :
+    ok(a) ? "Method A works now. Try the remote again." :
+    "Neither method works. Copy the results and send them.";
+});
+
+document.getElementById("copy").addEventListener("click", () => {
+  const t = lines.join("\n");
+  try { navigator.clipboard.writeText(t).then(() => { document.getElementById("copy").textContent = "Copied"; }, () => alert(t)); }
+  catch(e){ alert(t); }
+});
+}
+</script>
+</body>
+</html>

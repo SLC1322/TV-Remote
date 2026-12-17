@@ -234,6 +234,7 @@ summary{cursor:pointer;font-size:15px;min-height:28px}
     <button class="key" id="connect">Connect</button>
     <button class="key" id="forget">Forget pairing</button>
   </div>
+  <p><a href="probe.html">Run the TV connection test</a></p>
   <button class="key close" data-close>Close</button>
 </div></div>
 
@@ -311,9 +312,12 @@ function openSocket(url, ms){
 // One message in, one message out, for the setup steps.
 function nextMsg(ws, ms){
   return new Promise((res, rej) => {
-    const t = setTimeout(() => { ws.removeEventListener("message", h); rej(new Error("timeout")); }, ms);
-    function h(ev){ clearTimeout(t); ws.removeEventListener("message", h); try { res(JSON.parse(ev.data)); } catch(e){ rej(e); } }
+    const t = setTimeout(() => { off(); rej(new Error("timeout")); }, ms);
+    function off(){ ws.removeEventListener("message", h); ws.removeEventListener("close", c); }
+    function h(ev){ clearTimeout(t); off(); try { res(JSON.parse(ev.data)); } catch(e){ rej(e); } }
+    function c(ev){ clearTimeout(t); off(); rej(new Error("TV closed the connection (" + ev.code + (ev.reason ? " " + ev.reason : "") + ")")); }
     ws.addEventListener("message", h);
+    ws.addEventListener("close", c);
   });
 }
 
@@ -337,9 +341,9 @@ async function connect(){
   try {
     // 1. hello and system info (newer webOS wants these before pairing)
     ws.send(JSON.stringify({ id:"hello", type:"hello", payload:{} }));
-    try { const h = await nextMsg(ws, 3000); L("Hello reply: " + h.type); } catch(e){ L("Hello: no reply"); }
+    try { const h = await nextMsg(ws, 3000); L("Hello reply: " + h.type); } catch(e){ L("Hello: " + e.message); if (ws.readyState > 1) throw e; }
     ws.send(JSON.stringify({ id:"get_sys_info", type:"request", uri:"ssap://system/getSystemInfo", payload:{} }));
-    try { const h = await nextMsg(ws, 3000); L("System info reply: " + h.type + (h.payload && h.payload.modelName ? " " + h.payload.modelName : "")); } catch(e){ L("System info: no reply"); }
+    try { const h = await nextMsg(ws, 3000); L("System info reply: " + h.type + (h.payload && h.payload.modelName ? " " + h.payload.modelName : "")); } catch(e){ L("System info: " + e.message); if (ws.readyState > 1) throw e; }
 
     // 2. register (pair)
     let r = await register(ws, S.wantSigned);
