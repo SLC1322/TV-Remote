@@ -295,13 +295,89 @@ function toast(msg, ms){
 }
 function buzz(){ try { navigator.vibrate && navigator.vibrate(12); } catch(e){} }
 
+// ---------- TV link frame ----------
+// The TV refuses connections that carry a website's name ("invalid origin").
+// A sandboxed frame has no name ("null" origin), which the TV accepts.
+// So every connection to the TV is opened inside that frame, and messages are passed through.
+const FRAME_CODE = function(){
+  var socks = {};
+  function up(m){ parent.postMessage(m, "*"); }
+  window.addEventListener("message", function(ev){
+    if (ev.source !== parent) return;
+    var m = ev.data || {}, w = socks[m.id];
+    if (m.op === "open") {
+      try { w = new WebSocket(m.url); }
+      catch(e){ up({ ev:"error", id:m.id }); up({ ev:"close", id:m.id, code:0, reason:String(e.message || e) }); return; }
+      socks[m.id] = w;
+      w.onopen = function(){ up({ ev:"open", id:m.id }); };
+      w.onmessage = function(e){ up({ ev:"message", id:m.id, data:String(e.data) }); };
+      w.onerror = function(){ up({ ev:"error", id:m.id }); };
+      w.onclose = function(e){ delete socks[m.id]; up({ ev:"close", id:m.id, code:e.code, reason:e.reason }); };
+    } else if (m.op === "send") {
+      if (w && w.readyState === 1) w.send(m.data);
+    } else if (m.op === "close") {
+      if (w) { try { w.close(); } catch(e){} }
+    }
+  });
+  up({ ev:"ready" });
+};
+const Bridge = { frame:null, ready:false, queue:[], socks:{}, n:0 };
+function bridgePost(m){
+  if (Bridge.ready) Bridge.frame.contentWindow.postMessage(m, "*");
+  else Bridge.queue.push(m);
+}
+function bridgeInit(){
+  if (Bridge.frame) return;
+  const f = document.createElement("iframe");
+  f.setAttribute("sandbox", "allow-scripts");
+  f.setAttribute("allow", "local-network-access");
+  f.setAttribute("aria-hidden", "true");
+  f.title = "TV link";
+  f.style.display = "none";
+  Bridge.frame = f;
+  window.addEventListener("message", ev => {
+    if (ev.source !== f.contentWindow) return;
+    const m = ev.data || {};
+    if (m.ev === "ready") {
+      Bridge.ready = true;
+      Bridge.queue.splice(0).forEach(x => f.contentWindow.postMessage(x, "*"));
+      return;
+    }
+    const sock = Bridge.socks[m.id];
+    if (sock) sock._ev(m);
+  });
+  f.srcdoc = "<script>(" + FRAME_CODE.toString() + ")();<\/script>";
+  document.body.appendChild(f);
+}
+// Acts like a normal WebSocket, but lives in the frame.
+class TvSocket {
+  constructor(url){
+    this.url = url; this.readyState = 0; this._l = {};
+    this.id = "s" + (++Bridge.n);
+    Bridge.socks[this.id] = this;
+    bridgeInit();
+    bridgePost({ op:"open", id:this.id, url });
+  }
+  send(d){ if (this.readyState !== 1) throw new Error("not open"); bridgePost({ op:"send", id:this.id, data:String(d) }); }
+  close(){ if (this.readyState >= 2) return; this.readyState = 2; bridgePost({ op:"close", id:this.id }); }
+  addEventListener(t, fn){ (this._l[t] = this._l[t] || []).push(fn); }
+  removeEventListener(t, fn){ const a = this._l[t]; if (a) { const i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); } }
+  _fire(t, e){ if (typeof this["on" + t] === "function") this["on" + t](e); (this._l[t] || []).slice().forEach(fn => fn.call(this, e)); }
+  _ev(m){
+    if (m.ev === "open") { this.readyState = 1; this._fire("open", {}); }
+    else if (m.ev === "message") this._fire("message", { data:m.data });
+    else if (m.ev === "error") this._fire("error", {});
+    else if (m.ev === "close") { this.readyState = 3; delete Bridge.socks[this.id]; this._fire("close", { code:m.code, reason:m.reason || "" }); }
+  }
+}
+
 // ---------- connection ----------
 function openSocket(url, ms){
   return new Promise((res, rej) => {
     let done = false, ws;
     const t0 = Date.now();
     L("Opening " + url);
-    try { ws = new WebSocket(url); } catch(e){ L("Browser refused to open it: " + e.name + " " + e.message); return rej(e); }
+    try { ws = new TvSocket(url); } catch(e){ L("Browser refused to open it: " + e.name + " " + e.message); return rej(e); }
     const t = setTimeout(() => { if(!done){ done = true; try{ws.close();}catch(e){} L("No answer after " + ms/1000 + " s"); rej(new Error("timeout")); } }, ms);
     ws.onopen = () => { if(!done){ done = true; clearTimeout(t); L("Socket open (" + (Date.now()-t0) + " ms)"); res(ws); } };
     ws.onerror = () => { if(!done){ done = true; clearTimeout(t); L("Socket error after " + (Date.now()-t0) + " ms (browser gives no detail)"); rej(new Error("socket error")); } };
